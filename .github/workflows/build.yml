@@ -21,13 +21,6 @@ jobs:
         with:
           submodules: recursive
 
-      # Clickable builds inside Docker; arm64 images need QEMU on an x86 runner.
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-
-      - name: Install Clickable
-        run: pipx install clickable-ut
-
       # CMakeLists.txt keeps Gradle's home inside the build tree (build/<triple>/app/gradle-home).
       # If the path ever changes this just stops hitting the cache; the build still works.
       - name: Cache Gradle downloads
@@ -38,8 +31,14 @@ jobs:
           restore-keys: |
             gradle-${{ matrix.arch }}-
 
+      # Clickable's own CI image (a linux/amd64 image that cross-compiles for arm64/armhf, so no QEMU is needed).
+      # --container-mode: Clickable runs directly inside this container instead of starting another Docker container.
+      # The checkout stays on the runner so the submodules are fetched with the runner's git.
       - name: Build click
-        run: clickable build --arch ${{ matrix.arch }} --non-interactive
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE":/work -w /work \
+            clickable/ci-20.04-${{ matrix.arch }}:8 \
+            clickable build --container-mode
 
       - name: Upload click package
         uses: actions/upload-artifact@v4
