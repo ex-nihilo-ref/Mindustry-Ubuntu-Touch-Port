@@ -3,6 +3,12 @@
 An unofficial, experimental [Clickable](https://clickable-ut.dev/) port of [Mindustry](https://github.com/Anuken/Mindustry) to Ubuntu Touch. 
 Mindustry and Arc are used unmodified as git submodules.
 
+## Install
+
+[![OpenStore](https://open-store.io/badges/en_US.svg)](https://open-store.io/app/mindustry.ex-nihilo/)
+
+Install Mindustry from the [OpenStore](https://open-store.io/app/mindustry.ex-nihilo/), or open the OpenStore app on your device and search for "Mindustry". To build it yourself, see [Build and Run](#build-and-run).
+
 ## How It Works
 
 Mindustry runs on a bundled OpenJDK 17 JRE. 
