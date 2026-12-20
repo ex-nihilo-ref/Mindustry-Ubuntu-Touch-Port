@@ -26,10 +26,16 @@ fi
 # patches.jar must come first: it shadows the desktop-GL backend classes inside Mindustry.jar.
 # -testMobile switches Mindustry to its touch UI; remove it if you use a mouse.
 exec "$DIR/jre/bin/java" \
-  -Xmx"${MINDUSTRY_XMX:-1g}" \
+  -Xms512m \
+  -Xmx1g \
+  -Xmn192m \
+  -Xshare:auto \
   -XX:+UseSerialGC \
+  -XX:-UsePerfData \
+  -XX:TieredStopAtLevel=1 \
   -Djava.io.tmpdir="$XDG_CACHE_HOME/tmp" \
   -Dorg.lwjgl.librarypath="$DIR/lib/natives" \
+  -Dorg.lwjgl.util.NoChecks=true \
   -cp "$DIR/lib/patches.jar:$DIR/lib/Mindustry.jar" \
   mindustry.desktop.DesktopLauncher \
   -testMobile "$@"
