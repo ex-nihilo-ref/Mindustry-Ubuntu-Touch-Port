@@ -1,7 +1,7 @@
 {
     "name": "mindustry.ex-nihilo",
     "title": "Mindustry",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "description": "Port of Mindustry for Ubuntu Touch",
     "hooks": {
         "mindustry": {
