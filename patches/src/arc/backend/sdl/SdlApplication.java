@@ -207,7 +207,9 @@ public class SdlApplication implements Application{
         if(finalError != null && !createdContext) throw finalError;
 
         if(config.vSyncEnabled){
-            check(SDLVideo.SDL_GL_SetSwapInterval(1));
+            if(!SDLVideo.SDL_GL_SetSwapInterval(1)){
+                Log.warn("[Core] Could not enable vsync, continuing without it.");
+            }
         }
 
         check(SDLVideo.SDL_ShowWindow(window));
