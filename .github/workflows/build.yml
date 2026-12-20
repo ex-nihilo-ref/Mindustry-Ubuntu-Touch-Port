@@ -1,0 +1,70 @@
+name: Build click package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, amd64]
+
+    steps:
+      - name: Check out repository (with Arc and Mindustry submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Clickable builds inside Docker; arm64 images need QEMU on an x86 runner.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Install Clickable
+        run: pipx install clickable-ut
+
+      # CMakeLists.txt keeps Gradle's home inside the build tree (build/<triple>/app/gradle-home).
+      # If the path ever changes this just stops hitting the cache; the build still works.
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: build/*/app/gradle-home
+          key: gradle-${{ matrix.arch }}-${{ hashFiles('Mindustry/build.gradle', 'Mindustry/gradle.properties', 'Mindustry/gradle/wrapper/gradle-wrapper.properties', 'patches/build.gradle') }}
+          restore-keys: |
+            gradle-${{ matrix.arch }}-
+
+      - name: Build click
+        run: clickable build --arch ${{ matrix.arch }} --non-interactive
+
+      - name: Upload click package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindustry-click-${{ matrix.arch }}
+          path: build/**/*.click
+          if-no-files-found: error
+
+  release:
+    # Only for tags like v0.0.1: attaches the click packages to a GitHub release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download click packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mindustry-click-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/**/*.click
+          generate_release_notes: true
