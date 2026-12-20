@@ -1,0 +1,76 @@
+// Builds patches.jar: Arc's SDL3 backend (taken from the Arc submodule at build time) with the OpenGL ES 2.0
+// versions of SdlApplication, SdlGraphics and SdlGL20 from ./src swapped in. It is put in FRONT of Mindustry.jar
+// on the classpath, so neither Arc nor Mindustry has to be modified. LWJGL (core, sdl, opengles) is bundled in the jar.
+//
+// Properties (all passed by ../CMakeLists.txt):
+//   -PmindustryJar=<path>  Mindustry.jar built by `desktop:dist` (provides the arc-core classes to compile against)
+//   -PnativesArch=arm64|x64  which LWJGL natives to extract into <outDir>/natives
+//   -PoutDir=<path>          build output directory (keeps the source tree clean)
+plugins{
+    id "java"
+}
+
+def lwjglVersion = "3.4.2" //keep in sync with versions.lwjgl in Arc/build.gradle
+def arcSdl3Src = file("../Arc/backends/backend-sdl3/src")
+def mindustryJar = findProperty("mindustryJar") ?: "../Mindustry/desktop/build/libs/Mindustry.jar"
+def nativesArch = findProperty("nativesArch") ?: "arm64"
+
+layout.buildDirectory.set(file(findProperty("outDir") ?: "build"))
+
+repositories{
+    mavenCentral()
+}
+
+configurations{
+    lwjglNatives
+}
+
+dependencies{
+    compileOnly files(mindustryJar)
+
+    implementation "org.lwjgl:lwjgl:${lwjglVersion}"
+    implementation "org.lwjgl:lwjgl-sdl:${lwjglVersion}"
+    implementation "org.lwjgl:lwjgl-opengles:${lwjglVersion}" //GLES bindings; GL functions are resolved via SDL_GL_GetProcAddress
+
+    lwjglNatives "org.lwjgl:lwjgl:${lwjglVersion}:natives-linux${nativesArch == 'arm64' ? '-arm64' : ''}"
+    lwjglNatives "org.lwjgl:lwjgl-sdl:${lwjglVersion}:natives-linux${nativesArch == 'arm64' ? '-arm64' : ''}"
+    lwjglNatives "org.lwjgl:lwjgl-opengles:${lwjglVersion}:natives-linux${nativesArch == 'arm64' ? '-arm64' : ''}" //small JNI glue, loaded by GLES's static initializer
+}
+
+tasks.withType(JavaCompile).configureEach{
+    options.release = 17
+    options.encoding = "UTF-8"
+}
+
+//Arc's SDL3 backend, minus every file that ./src overrides, plus our files
+def stagedSrc = layout.buildDirectory.dir("staged-src")
+def stageSources = tasks.register("stageSources", Sync){
+    into stagedSrc
+    from(arcSdl3Src){
+        exclude "**/SdlGL30.java" //desktop-GL only; not used by the GLES 2.0 backend
+        exclude{ details -> !details.isDirectory() && file("src/${details.relativePath}").exists() }
+    }
+    from("src")
+}
+
+sourceSets.main.java.srcDirs = [stagedSrc]
+tasks.named("compileJava"){ dependsOn stageSources }
+
+tasks.named("jar", Jar){
+    archiveFileName = "patches.jar"
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from{ configurations.runtimeClasspath.collect{ zipTree(it) } }
+    exclude("META-INF/**", "module-info.class")
+}
+
+//LWJGL's native libraries, flattened (liblwjgl.so, libSDL3.so, liblwjgl_opengles.so). They are loaded straight from the click package
+//with -Dorg.lwjgl.librarypath instead of being extracted to a temp dir at runtime (which AppArmor might forbid).
+tasks.register("extractNatives", Sync){
+    into layout.buildDirectory.dir("natives")
+    from{ configurations.lwjglNatives.collect{ zipTree(it) } }
+    include("linux/${nativesArch}/**/*.so")
+    eachFile{ path = name }
+    includeEmptyDirs = false
+}
+
+tasks.named("assemble"){ dependsOn "extractNatives" }

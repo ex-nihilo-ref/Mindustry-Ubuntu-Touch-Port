@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Mindustry
+Comment=Mindustry port
+Icon=mindustry.png
+Terminal=false
+Exec=sh run.sh
+Type=Application
+Categories=Game;
+StartupNotify=false
+X-Lomiri-Touch=true
+# X-Lomiri-Supported-Orientations=landscape;
+

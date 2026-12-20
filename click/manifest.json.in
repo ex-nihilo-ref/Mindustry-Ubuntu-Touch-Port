@@ -1,0 +1,16 @@
+{
+    "name": "mindustry.ex-nihilo",
+    "title": "Mindustry",
+    "version": "0.0.1",
+    "description": "Port of Mindustry for Ubuntu Touch",
+    "hooks": {
+        "mindustry": {
+            "apparmor": "mindustry.apparmor",
+            "desktop": "mindustry.desktop"
+        }
+    },
+    "architecture": "@CLICK_ARCH@",
+    "framework": "@CLICK_FRAMEWORK@",
+    "maintainer": "Philipp Rochlitz <philipp@rochlitz.info>"
+}
+

@@ -1,0 +1,9 @@
+{
+    "policy_groups": [
+        "audio",
+        "keep-display-on",
+        "networking"
+    ],
+    "policy_version": "@APPARMOR_POLICY@"
+}
+

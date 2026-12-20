@@ -1,0 +1,6 @@
+[submodule "Arc"]
+	path = Arc
+	url = https://github.com/Anuken/Arc
+[submodule "Mindustry"]
+	path = Mindustry
+	url = https://github.com/Anuken/Mindustry
