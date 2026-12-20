@@ -10,10 +10,17 @@ export XDG_CACHE_HOME="$HOME/.cache/$APP_ID"
 export XDG_CONFIG_HOME="$HOME/.config/$APP_ID"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CACHE_HOME/tmp" "$XDG_CONFIG_HOME"
 
-# SDL3 on Wayland (Lomiri). Arc would otherwise force x11 when XDG_SESSION_TYPE=wayland.
-export SDL_VIDEODRIVER=wayland
+# Video driver: Wayland on the phone (Lomiri), X11 for `clickable desktop`. SDL3 tries the list in order.
+# MINDUSTRY_FORCE_WAYLAND=1 only stops Arc from overriding this list (it would otherwise prefer x11).
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland,x11}"
 export MINDUSTRY_FORCE_WAYLAND=1
-export MINDUSTRY_FULLSCREEN=1
+
+# Fullscreen on the phone, a normal window in `clickable desktop`. Override with MINDUSTRY_FULLSCREEN=0 or 1.
+if [ -n "$CLICKABLE_DESKTOP_MODE" ]; then
+  export MINDUSTRY_FULLSCREEN="${MINDUSTRY_FULLSCREEN:-0}"
+else
+  export MINDUSTRY_FULLSCREEN="${MINDUSTRY_FULLSCREEN:-1}"
+fi
 
 # patches.jar must come first: it shadows the desktop-GL backend classes inside Mindustry.jar.
 # -testMobile switches Mindustry to its touch UI; remove it if you use a mouse.
