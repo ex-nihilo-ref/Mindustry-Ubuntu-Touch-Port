@@ -3,6 +3,7 @@
 DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 [ -x "$DIR/jre/bin/java" ] || DIR="$PWD"
 APP_ID="mindustry.ex-nihilo"
+APP_VERSION="@APP_VERSION@" # filled in by CMake
 
 # Confined apps may only write below these directories
 export XDG_DATA_HOME="$HOME/.local/share/$APP_ID"
@@ -23,13 +24,25 @@ else
   export MINDUSTRY_FULLSCREEN="${MINDUSTRY_FULLSCREEN:-1}"
 fi
 
+# Class data cache, one per app version. Java writes it on a clean exit and reuses it on later starts.
+JSA="$XDG_CACHE_HOME/cds-$APP_VERSION.jsa"
+for f in "$XDG_CACHE_HOME"/cds-*.jsa; do
+  [ "$f" = "$JSA" ] || rm -f "$f"
+done
+if [ -f "$JSA" ]; then
+  CDS="-XX:SharedArchiveFile=$JSA"
+else
+  CDS="-XX:ArchiveClassesAtExit=$JSA"
+fi
+
 # patches.jar must come first: it shadows the desktop-GL backend classes inside Mindustry.jar.
 # -testMobile switches Mindustry to its touch UI; remove it if you use a mouse.
 exec "$DIR/jre/bin/java" \
   -Xms512m \
-  -Xmx1g \
+  -Xmx"${MINDUSTRY_XMX:-1g}" \
   -Xmn192m \
-  -Xshare:auto \
+  "$CDS" \
+  -Dnodiscord \
   -XX:+UseSerialGC \
   -XX:-UsePerfData \
   -XX:TieredStopAtLevel=1 \

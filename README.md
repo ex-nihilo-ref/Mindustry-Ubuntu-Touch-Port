@@ -58,7 +58,7 @@ Environment variables read by `click/run.sh`:
 
 ## Known Limitations
 
-- OpenGL ES 2.0 only; there is no GL30 path.
+- Uses OpenGL ES 3.0 when available, otherwise 2.0. Set `MINDUSTRY_GLES2=1` to force 2.0.
 - Single-finger touch only (SDL's synthesized mouse events); no pinch zoom yet.
 - The UI may start out small; raise the UI scale in Mindustry's settings.
 

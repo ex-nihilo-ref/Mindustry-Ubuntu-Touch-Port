@@ -1,3 +1,6 @@
+/*
+ * Derived from Arc's backend-sdl3 (Apache-2.0). Changes for Ubuntu Touch:
+ */
 package arc.backend.sdl;
 
 import arc.*;

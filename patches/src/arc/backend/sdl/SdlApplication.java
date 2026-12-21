@@ -176,35 +176,25 @@ public class SdlApplication implements Application{
         if(config.maximized) flags |= SDLVideo.SDL_WINDOW_MAXIMIZED;
         if(config.fullscreen || OS.hasEnvFlag("MINDUSTRY_FULLSCREEN")) flags |= SDLVideo.SDL_WINDOW_FULLSCREEN;
 
-        window = SDLVideo.SDL_CreateWindow(config.title, config.width, config.height, flags);
-        if(window == 0) throw new SdlError();
+        //try ES 3.0 first, then ES 2.0. The window is recreated because its EGL config depends on the version.
+        int[] versions = config.allowGl30 && !OS.hasEnvFlag("MINDUSTRY_GLES2") ? new int[]{3, 2} : new int[]{2};
 
-        SdlError finalError = null;
-        boolean createdContext = false;
+        for(int major : versions){
+            check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, major));
+            check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, 0));
 
-        //might be necessary after window creation
-        SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 0);
-
-        //config.glVersions lists desktop GL versions and is ignored here: this backend is GLES 2.0 only
-        for(int[] attemptedVersion : new int[][]{{2, 0}}){
-            check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK, SDLVideo.SDL_GL_CONTEXT_PROFILE_ES));
-
-            check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, attemptedVersion[0]));
-            check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MINOR_VERSION, attemptedVersion[1]));
-
-            try{
+            window = SDLVideo.SDL_CreateWindow(config.title, config.width, config.height, flags);
+            if(window != 0){
                 context = SDLVideo.SDL_GL_CreateContext(window);
-                if(context == 0) throw new SdlError();
-
-                createdContext = true;
-                break;
-            }catch(SdlError error){
-                finalError = error;
-                Log.err("Failed to initialize OpenGL @.@: @", attemptedVersion[0], attemptedVersion[1], Strings.getSimpleMessage(error));
+                if(context != 0) break;
             }
+
+            Log.warn("Failed to initialize OpenGL ES @.0: @", major, SDLError.SDL_GetError());
+            if(window != 0) SDLVideo.SDL_DestroyWindow(window);
+            window = 0;
         }
 
-        if(finalError != null && !createdContext) throw finalError;
+        if(context == 0) throw new SdlError();
 
         if(config.vSyncEnabled){
             if(!SDLVideo.SDL_GL_SetSwapInterval(1)){
@@ -222,6 +212,7 @@ public class SdlApplication implements Application{
     private void loop(){
 
         graphics.updateSize(config.width, config.height);
+        UtDefaults.register();
         listen(ApplicationListener::init);
         try(MemoryStack stack = MemoryStack.stackPush()){
             SDL_Event event = SDL_Event.malloc(stack);

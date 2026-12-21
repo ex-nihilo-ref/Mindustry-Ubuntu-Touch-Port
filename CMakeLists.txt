@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(mindustry-ut NONE)
 
+set(MINDUSTRY_BUILD "160.8")   # match the Mindustry submodule tag
+set(UT_REVISION "1")           # raise for port-only releases
+set(APP_VERSION "${MINDUSTRY_BUILD}-ut${UT_REVISION}")
+
 set(GRADLE_PROJECT_DIR "${CMAKE_SOURCE_DIR}/Mindustry" CACHE PATH "Mindustry checkout")
 set(GRADLE_TASK        "desktop:dist" CACHE STRING "Gradle task producing the fat jar")
 set(GRADLE_JAR         "${GRADLE_PROJECT_DIR}/desktop/build/libs/Mindustry.jar"
@@ -38,7 +42,7 @@ endif()
 
 add_custom_target(gradle ALL
   COMMAND ${CMAKE_COMMAND} -E env ${GRADLE_ENV}
-          sh ./gradlew --no-daemon ${GRADLE_TASK}
+          sh ./gradlew --no-daemon -PversionModifier=UT -Pbuildversion=${MINDUSTRY_BUILD} ${GRADLE_TASK}
   WORKING_DIRECTORY "${GRADLE_PROJECT_DIR}"
   USES_TERMINAL VERBATIM
   COMMENT "Building Mindustry with Gradle (${GRADLE_TASK})")
@@ -67,7 +71,8 @@ add_dependencies(patches gradle)
 
 install(FILES "${PATCHES_OUT}/libs/patches.jar" DESTINATION lib)
 install(DIRECTORY "${PATCHES_OUT}/natives/" DESTINATION lib/natives)
-install(PROGRAMS click/run.sh DESTINATION .)
+configure_file(click/run.sh "${CMAKE_CURRENT_BINARY_DIR}/run.sh" @ONLY)
+install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/run.sh" DESTINATION .)
 
 
 set(JRE_SRC "/usr/lib/jvm/java-17-openjdk-${CLICK_ARCH}" CACHE PATH "JRE to bundle")

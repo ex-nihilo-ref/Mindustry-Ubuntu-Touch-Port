@@ -49,7 +49,13 @@ public class SdlGraphics extends Graphics{
         GLES.create(SDLVideo::SDL_GL_GetProcAddress);
         GLES.createCapabilities();
 
-        Core.gl = Core.gl20 = gl20 = new SdlGL20();
+        if(app.config.allowGl30 && !OS.hasEnvFlag("MINDUSTRY_GLES2") && GLES.getCapabilities().GLES30){
+            Core.gl30 = gl30 = new SdlGL30();
+            gl20 = gl30;
+        }else{
+            gl20 = new SdlGL20();
+        }
+        Core.gl = Core.gl20 = gl20;
 
         String versionString = gl20.glGetString(GL20.GL_VERSION);
         String vendorString = gl20.glGetString(GL20.GL_VENDOR);

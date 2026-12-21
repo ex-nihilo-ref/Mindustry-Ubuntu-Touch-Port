@@ -1,7 +1,7 @@
 {
     "name": "mindustry.ex-nihilo",
     "title": "Mindustry",
-    "version": "0.0.2",
+    "version": "@APP_VERSION@",
     "description": "Factory-building tower defense, ported to Ubuntu Touch.",
     "hooks": {
         "mindustry": {
