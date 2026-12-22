@@ -15,6 +15,26 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository (with Arc and Mindustry submodules)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: Run lint and consistency checks
+        run: |
+          shellcheck click/run.sh scripts/*.sh
+          actionlint
+          sh scripts/check-consistency.sh
+
   jar:
     runs-on: ubuntu-latest
     steps:
