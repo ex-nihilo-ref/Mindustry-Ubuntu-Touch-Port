@@ -2,7 +2,7 @@
 
 ### Added
 - OpenGL ES 3.0 support, with automatic fallback to ES 2.0
-- Lighter graphics settings and a 60 FPS cap, applied once on first start (this also happens when updating from 0.0.2)
+- Lighter graphics settings (bloom, animated water, atmosphere, dynamic lighting, effects, destroyed blocks and weather disabled) and a 60 FPS cap, applied once on first start (this also happens when updating from 0.0.2)
 - A Java class data cache to speed up later starts
 - Changelog added
 - GPL-3.0 license and third-party notices, bundled in the click package

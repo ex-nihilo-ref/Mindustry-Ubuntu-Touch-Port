@@ -43,7 +43,7 @@ clickable logs
 ```
 
 To try it on your PC instead (X11 window, needs Mesa with OpenGL ES): `clickable desktop`.
-**Though it most probably will crash currently.**
+This works, except audio output is unavailable in the container (unavoidable).
 
 Needs Clickable 8+ and network access during the build (Gradle downloads dependencies). 
 Only arm64 and amd64 are supported, because LWJGL has no armhf natives.
@@ -62,10 +62,15 @@ Environment variables recognized by the launcher and backend:
 
 `-testMobile` (touch UI) is passed to Mindustry; remove it in `run.sh` if you use a mouse.
 
+On first start (including when updating from 0.0.2), `UtDefaults` applies lighter graphics settings once:
+bloom, animated water, atmosphere, dynamic lighting, effects, destroyed blocks and weather are disabled,
+and the FPS cap is set to 60. You can change these freely in Mindustry's settings; they will not be reapplied.
+
 ## Known Limitations
 
 - Uses OpenGL ES 3.0 when available, otherwise 2.0. Set `MINDUSTRY_GLES2=1` to force 2.0.
-- Multi-touch is supported (up to 10 simultaneous pointers).
+- Multi-touch is supported (up to 10 simultaneous pointers), including pinch-to-zoom.
+- Audio is unavailable in `clickable desktop` because the container has no audio output.
 - The UI may start out small; raise the UI scale in Mindustry's settings.
 
 ## AI
