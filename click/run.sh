@@ -36,17 +36,33 @@ else
   CDS="-XX:ArchiveClassesAtExit=$JSA"
 fi
 
+# Heap and GC: SerialGC has the least overhead on phones' few cores; set MINDUSTRY_GC=g1 to try G1.
+# An empty MINDUSTRY_XMN (e.g. `MINDUSTRY_XMN=`) lets the JVM/GC size the young generation itself.
+case "${MINDUSTRY_GC:-serial}" in
+  serial) GC_OPT="-XX:+UseSerialGC" ;;
+  g1)     GC_OPT="-XX:+UseG1GC" ;;
+  *)      echo "Unknown MINDUSTRY_GC='$MINDUSTRY_GC', using serial" >&2
+          GC_OPT="-XX:+UseSerialGC" ;;
+esac
+XMS="${MINDUSTRY_XMS-512m}"
+XMX="${MINDUSTRY_XMX-1g}"
+XMN="${MINDUSTRY_XMN-192m}"
+# G1 picks a young generation size itself unless explicitly requested.
+if [ "${MINDUSTRY_GC:-serial}" = g1 ] && [ -z "${MINDUSTRY_XMN+x}" ]; then
+  XMN=""
+fi
+
 # patches.jar must come first: it shadows the desktop-GL backend classes inside Mindustry.jar.
 # -testMobile switches Mindustry to its touch UI; remove it if you use a mouse.
+# The JIT is left unrestricted (no -XX:TieredStopAtLevel=1) so hot code reaches C2 for better sustained FPS.
 exec "$DIR/jre/bin/java" \
-  -Xms512m \
-  -Xmx"${MINDUSTRY_XMX:-1g}" \
-  -Xmn192m \
+  -Xms"$XMS" \
+  -Xmx"$XMX" \
+  ${XMN:+-Xmn"$XMN"} \
   "$CDS" \
   -Dnodiscord \
-  -XX:+UseSerialGC \
+  "$GC_OPT" \
   -XX:-UsePerfData \
-  -XX:TieredStopAtLevel=1 \
   -Djava.io.tmpdir="$XDG_CACHE_HOME/tmp" \
   -Dorg.lwjgl.librarypath="$DIR/lib/natives" \
   -Dorg.lwjgl.util.NoChecks=true \

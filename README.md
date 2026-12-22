@@ -54,7 +54,10 @@ Environment variables recognized by the launcher and backend:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `MINDUSTRY_XMS` | `512m` | Initial Java heap |
 | `MINDUSTRY_XMX` | `1g` | Maximum Java heap |
+| `MINDUSTRY_XMN` | `192m` | Young generation size (empty lets the GC choose) |
+| `MINDUSTRY_GC` | `serial` | Garbage collector: `serial` or `g1` |
 | `SDL_VIDEODRIVER` | `wayland,x11` | SDL video drivers to try, in order |
 | `MINDUSTRY_FORCE_WAYLAND` | `1` (set by `run.sh`) | Keeps Wayland in the SDL driver order instead of letting Arc force X11 |
 | `MINDUSTRY_FULLSCREEN` | `1` (`0` in `clickable desktop`) | Creates the window fullscreen |

@@ -10,6 +10,8 @@
 ### Changed
 - Versions now follow the Mindustry build (`160.8-ut1`)
 - Disabled the Discord integration
+- Removed the C1-only JIT cap (`-XX:TieredStopAtLevel=1`) for better sustained performance
+- Heap sizes (`MINDUSTRY_XMS`, `MINDUSTRY_XMN`) and GC (`MINDUSTRY_GC`) are tunable via environment variables
 - Updated the README
 
 ### Fixed
