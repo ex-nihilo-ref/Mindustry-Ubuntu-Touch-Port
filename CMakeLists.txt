@@ -9,6 +9,7 @@ set(GRADLE_PROJECT_DIR "${CMAKE_SOURCE_DIR}/Mindustry" CACHE PATH "Mindustry che
 set(GRADLE_TASK        "desktop:dist" CACHE STRING "Gradle task producing the fat jar")
 set(GRADLE_JAR         "${GRADLE_PROJECT_DIR}/desktop/build/libs/Mindustry.jar"
                        CACHE FILEPATH "Fat jar produced by GRADLE_TASK")
+option(GRADLE_PREBUILT "Use an existing GRADLE_JAR instead of running Gradle" OFF)
 
 if(NOT CLICK_ARCH)
     set(CLICK_ARCH "$ENV{CLICK_ARCH}")
@@ -40,12 +41,19 @@ if(EXISTS "${HOST_JAVA_HOME}")
     list(APPEND GRADLE_ENV "JAVA_HOME=${HOST_JAVA_HOME}")
 endif()
 
-add_custom_target(gradle ALL
-  COMMAND ${CMAKE_COMMAND} -E env ${GRADLE_ENV}
-          sh ./gradlew --no-daemon -PversionModifier=UT -Pbuildversion=${MINDUSTRY_BUILD} ${GRADLE_TASK}
-  WORKING_DIRECTORY "${GRADLE_PROJECT_DIR}"
-  USES_TERMINAL VERBATIM
-  COMMENT "Building Mindustry with Gradle (${GRADLE_TASK})")
+if(GRADLE_PREBUILT)
+    if(NOT EXISTS "${GRADLE_JAR}")
+        message(FATAL_ERROR "GRADLE_PREBUILT is ON but ${GRADLE_JAR} does not exist")
+    endif()
+    message(STATUS "Using prebuilt ${GRADLE_JAR}")
+else()
+    add_custom_target(gradle ALL
+      COMMAND ${CMAKE_COMMAND} -E env ${GRADLE_ENV}
+              sh ./gradlew --no-daemon -PversionModifier=UT -Pbuildversion=${MINDUSTRY_BUILD} ${GRADLE_TASK}
+      WORKING_DIRECTORY "${GRADLE_PROJECT_DIR}"
+      USES_TERMINAL VERBATIM
+      COMMENT "Building Mindustry with Gradle (${GRADLE_TASK})")
+endif()
 
 install(FILES "${GRADLE_JAR}" DESTINATION lib)
 
@@ -67,7 +75,9 @@ add_custom_target(patches ALL
   WORKING_DIRECTORY "${GRADLE_PROJECT_DIR}"
   USES_TERMINAL VERBATIM
   COMMENT "Building the OpenGL ES backend (patches.jar)")
-add_dependencies(patches gradle)
+if(NOT GRADLE_PREBUILT)
+    add_dependencies(patches gradle)
+endif()
 
 install(FILES "${PATCHES_OUT}/libs/patches.jar" DESTINATION lib)
 install(DIRECTORY "${PATCHES_OUT}/natives/" DESTINATION lib/natives)

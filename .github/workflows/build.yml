@@ -7,8 +7,54 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository (with Arc and Mindustry submodules)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-jar-${{ hashFiles('Mindustry/build.gradle', 'Mindustry/desktop/build.gradle', 'Mindustry/gradle.properties', 'Mindustry/gradle/wrapper/gradle-wrapper.properties', 'Arc/build.gradle', 'patches/build.gradle') }}
+          restore-keys: |
+            gradle-jar-
+
+      - name: Build Mindustry.jar
+        working-directory: Mindustry
+        run: |
+          VERSION=$(sed -n 's/^set(MINDUSTRY_BUILD "\(.*\)").*/\1/p' ../CMakeLists.txt)
+          sh ./gradlew --no-daemon -PversionModifier=UT -Pbuildversion="$VERSION" desktop:dist
+
+      - name: Upload Mindustry.jar
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mindustry-jar
+          path: Mindustry/desktop/build/libs/Mindustry.jar
+          if-no-files-found: error
+          retention-days: 1
+
   build:
+    needs: jar
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -17,31 +63,39 @@ jobs:
 
     steps:
       - name: Check out repository (with Arc and Mindustry submodules)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
+
+      - name: Download prebuilt Mindustry.jar
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: mindustry-jar
+          path: Mindustry/desktop/build/libs
 
       # CMakeLists.txt keeps Gradle's home inside the build tree (build/<triple>/app/gradle-home).
       # If the path ever changes this just stops hitting the cache; the build still works.
       - name: Cache Gradle downloads
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: build/*/app/gradle-home
-          key: gradle-${{ matrix.arch }}-${{ hashFiles('Mindustry/build.gradle', 'Mindustry/gradle.properties', 'Mindustry/gradle/wrapper/gradle-wrapper.properties', 'patches/build.gradle') }}
+          key: gradle-${{ matrix.arch }}-${{ hashFiles('Mindustry/build.gradle', 'Mindustry/gradle.properties', 'Mindustry/gradle/wrapper/gradle-wrapper.properties', 'Arc/build.gradle', 'patches/build.gradle') }}
           restore-keys: |
             gradle-${{ matrix.arch }}-
 
-      # Clickable's own CI image (a linux/amd64 image that cross-compiles for arm64/armhf, so no QEMU is needed).
+      # Clickable's own CI image (a linux/amd64 image that cross-compiles for arm64/armhf, so no QEMU is needed for the build itself).
       # --container-mode: Clickable runs directly inside this container instead of starting another Docker container.
       # The checkout stays on the runner so the submodules are fetched with the runner's git.
+      # GRADLE_PREBUILT reuses the jar from the `jar` job instead of running Gradle again in each arch job.
       - name: Build click
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE":/work -w /work \
+          docker run --rm -e CLICKABLE_BUILD_ARGS="-DGRADLE_PREBUILT=ON" \
+            -v "$GITHUB_WORKSPACE":/work -w /work \
             clickable/ci-20.04-${{ matrix.arch }}:8 \
             clickable build --container-mode
 
       - name: Upload click package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mindustry-click-${{ matrix.arch }}
           path: build/**/*.click
@@ -56,14 +110,14 @@ jobs:
       contents: write
     steps:
       - name: Download click packages
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: mindustry-click-*
           merge-multiple: true
           path: dist
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           files: dist/**/*.click
           generate_release_notes: true
