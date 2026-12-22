@@ -1,4 +1,5 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
  * Derived from Arc's backend-sdl3 (Apache-2.0). Changes for Ubuntu Touch:
  *  - GL functions come from LWJGL's GLES bindings (via SDL_GL_GetProcAddress) instead of the desktop GL ones.
  *  - no GL30: Core.gl30 stays null, so shaders are passed through as GLSL ES 1.00 (Arc's preprocessor would otherwise

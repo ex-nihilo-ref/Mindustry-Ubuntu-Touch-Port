@@ -26,6 +26,9 @@ patches/        OpenGL ES backend (Gradle project, built by CMake)
 click/          manifest, desktop file, AppArmor policy, icon, launcher
 CMakeLists.txt  builds Mindustry.jar + patches.jar, bundles the JRE
 clickable.yaml
+LICENSE         GPL-3.0 (this port and Mindustry)
+LICENSES/       Apache-2.0 text for Arc
+THIRD-PARTY-NOTICES.md
 ```
 
 ## Build and Run
@@ -68,5 +71,9 @@ AI was used in this repo :(! Partly because I don't know Java.
 
 ## Licenses
 
-Mindustry is GPL-3.0. 
-Arc is Apache-2.0, and `patches/src` contains files derived from it.
+This port is distributed under the GPL-3.0 (see `LICENSE`), because it is
+combined with Mindustry (GPL-3.0). `patches/src` contains files derived from
+Arc (Apache-2.0, see `LICENSES/Apache-2.0.txt`). Third-party components and
+their licenses are listed in `THIRD-PARTY-NOTICES.md`.
+
+Source code: https://github.com/ex-nihilo-ref/Mindustry-Ubuntu-Touch-Port

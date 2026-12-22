@@ -93,5 +93,8 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
               click/mindustry.desktop
               click/mindustry.apparmor
               click/mindustry.png
+              LICENSE
+              THIRD-PARTY-NOTICES.md
         DESTINATION .)
+install(FILES LICENSES/Apache-2.0.txt DESTINATION LICENSES)
 

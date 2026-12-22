@@ -1,4 +1,5 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
  * Derived from Arc's backend-sdl3 (Apache-2.0). Changes for Ubuntu Touch:
  *  - requests an OpenGL ES 2.0 context (SDL_GL_CONTEXT_PROFILE_ES) instead of desktop GL; the attributes are set
  *    before window creation, because the EGL config is chosen then. config.glVersions is ignored.

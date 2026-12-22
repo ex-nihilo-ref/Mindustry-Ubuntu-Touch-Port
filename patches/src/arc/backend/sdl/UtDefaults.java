@@ -1,4 +1,7 @@
-/* Ubuntu Touch addition (not part of Arc): lighter graphics settings, applied once on first start. */
+/*
+ * SPDX-License-Identifier: GPL-3.0-only
+ * Ubuntu Touch addition (not part of Arc): lighter graphics settings, applied once on first start.
+ */
 package arc.backend.sdl;
 
 import arc.*;

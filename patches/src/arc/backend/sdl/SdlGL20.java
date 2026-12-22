@@ -1,4 +1,5 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
  * Derived from Arc's backend-sdl3 SdlGL20 (Apache-2.0). Ported from desktop GL (GL11..GL20, EXT_framebuffer_object)
  * to LWJGL's GLES20: framebuffer calls are core in ES 2.0, glClearDepth/glDepthRange became the *f variants, and the
  * DoubleBuffer overloads (not in GLES) are gone.

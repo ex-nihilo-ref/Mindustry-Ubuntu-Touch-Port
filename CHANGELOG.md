@@ -5,6 +5,7 @@
 - Lighter graphics settings and a 60 FPS cap, applied once on first start (this also happens when updating from 0.0.2)
 - A Java class data cache to speed up later starts
 - Changelog added
+- GPL-3.0 license and third-party notices, bundled in the click package
 
 ### Changed
 - Versions now follow the Mindustry build (`160.8-ut1`)

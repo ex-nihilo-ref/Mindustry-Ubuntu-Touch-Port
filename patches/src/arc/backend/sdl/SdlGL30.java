@@ -1,4 +1,5 @@
 /*
+ * SPDX-License-Identifier: Apache-2.0
  * Derived from Arc's backend-sdl3 SdlGL30 (Apache-2.0). Modified for Ubuntu Touch: ported from desktop GL to
  * LWJGL's GLES30 bindings, and shader headers are rewritten to GLSL ES 3.00.
  */

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
 # Launcher: starts the bundled JRE with Mindustry, using the OpenGL ES backend from patches.jar.
 DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
 [ -x "$DIR/jre/bin/java" ] || DIR="$PWD"
