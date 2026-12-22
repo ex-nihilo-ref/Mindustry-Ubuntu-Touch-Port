@@ -12,6 +12,7 @@
 - Disabled the Discord integration
 - Removed the C1-only JIT cap (`-XX:TieredStopAtLevel=1`) for better sustained performance
 - Heap sizes (`MINDUSTRY_XMS`, `MINDUSTRY_XMN`) and GC (`MINDUSTRY_GC`) are tunable via environment variables
+- The bundled runtime is now a minimal, stripped JRE built with `jlink`
 - Updated the README
 
 ### Fixed

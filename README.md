@@ -11,7 +11,7 @@ Install Mindustry from the [OpenStore](https://open-store.io/app/mindustry.ex-ni
 
 ## How It Works
 
-Mindustry runs on a bundled OpenJDK 17 JRE. 
+Mindustry runs on a minimal OpenJDK 17 runtime built with `jlink`. 
 Its desktop backend only requests desktop OpenGL and ships no ARM natives, 
 but Ubuntu Touch phones (Halium) only offer OpenGL ES. 
 So `patches/` builds a `patches.jar` from Arc's SDL3 backend (LWJGL) 

@@ -75,18 +75,56 @@ configure_file(click/run.sh "${CMAKE_CURRENT_BINARY_DIR}/run.sh" @ONLY)
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/run.sh" DESTINATION .)
 
 
-set(JRE_SRC "/usr/lib/jvm/java-17-openjdk-${CLICK_ARCH}" CACHE PATH "JRE to bundle")
-install(CODE "
-  if(NOT EXISTS \"${JRE_SRC}\")
-    message(FATAL_ERROR \"JRE not found at ${JRE_SRC} (is openjdk-17-jre-headless:${CLICK_ARCH} installed?)\")
-  endif()
-  set(_dest \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/jre\")
-  file(MAKE_DIRECTORY \"\${_dest}\")
-  execute_process(COMMAND sh -c \"tar -C '${JRE_SRC}' -h --exclude=./lib/src.zip --exclude=./jmods --exclude=./include -cf - . | tar -C '\${_dest}' -xf -\" RESULT_VARIABLE _rc)
-  if(NOT _rc EQUAL 0)
-    message(FATAL_ERROR \"Copying the JRE failed (\${_rc})\")
-  endif()
-")
+# ---- Bundled Java runtime: minimal JRE built with jlink ----
+# Modules found by jdeps in Mindustry.jar + patches.jar, plus jdk.crypto.ec (TLS provider
+# used by HTTPS) and jdk.zipfs (zip filesystems). The target JDK provides the jmods;
+# jlink itself runs from the host JDK.
+set(JRE_SRC "/usr/lib/jvm/java-17-openjdk-${CLICK_ARCH}" CACHE PATH "Target JDK providing jmods for the bundled runtime")
+set(JRE_MODULES "java.base,java.desktop,java.naming,jdk.unsupported,jdk.crypto.ec,jdk.zipfs")
+set(JLINK "${HOST_JAVA_HOME}/bin/jlink")
+set(JRE_OUT "${CMAKE_CURRENT_BINARY_DIR}/jre")
+
+if(NOT EXISTS "${JLINK}")
+    message(FATAL_ERROR "jlink not found at ${JLINK} (is openjdk-17-jdk-headless installed?)")
+endif()
+if(NOT EXISTS "${JRE_SRC}/jmods")
+    message(FATAL_ERROR "JDK jmods not found at ${JRE_SRC}/jmods (is openjdk-17-jdk-headless:${CLICK_ARCH} installed?)")
+endif()
+
+# The runtime needs its base CDS archive (jlink does not create one), both for startup and because
+# run.sh uses dynamic AppCDS. Generate it by running the target java; cross builds need QEMU.
+if(CLICK_ARCH STREQUAL HOST_ARCH)
+    set(JRE_JAVA_CMD "${JRE_OUT}/bin/java")
+elseif(CLICK_ARCH STREQUAL "arm64" AND HOST_ARCH STREQUAL "amd64")
+    find_program(QEMU_AARCH64 NAMES qemu-aarch64-static qemu-aarch64)
+    if(NOT QEMU_AARCH64)
+        message(FATAL_ERROR "qemu-aarch64 not found (install qemu-user) to generate the arm64 CDS archive")
+    endif()
+    set(JRE_JAVA_CMD "${QEMU_AARCH64}" -L / "${JRE_OUT}/bin/java")
+else()
+    message(FATAL_ERROR "Don't know how to run ${CLICK_ARCH} java on ${HOST_ARCH} to generate the CDS archive")
+endif()
+
+# Strip symbols from the native libraries (mostly libjvm.so): saves ~5 MB in the click.
+if(CLICK_ARCH STREQUAL "arm64" AND NOT HOST_ARCH STREQUAL "arm64")
+    find_program(STRIP_EXECUTABLE NAMES aarch64-linux-gnu-strip)
+else()
+    find_program(STRIP_EXECUTABLE NAMES strip)
+endif()
+
+add_custom_command(
+  OUTPUT "${JRE_OUT}/release"
+  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${JRE_OUT}"
+  COMMAND "${JLINK}" --module-path "${JRE_SRC}/jmods"
+          --add-modules "${JRE_MODULES}"
+          --strip-java-debug-attributes --no-man-pages --no-header-files --compress=2
+          --output "${JRE_OUT}"
+  COMMAND ${JRE_JAVA_CMD} -Xshare:dump
+  COMMAND sh -c "if [ -n '${STRIP_EXECUTABLE}' ]; then find '${JRE_OUT}' -type f -name '*.so*' -exec '${STRIP_EXECUTABLE}' --strip-unneeded {} +; fi"
+  COMMENT "Building minimal JRE with jlink"
+  VERBATIM)
+add_custom_target(jre ALL DEPENDS "${JRE_OUT}/release")
+install(DIRECTORY "${JRE_OUT}/" DESTINATION jre USE_SOURCE_PERMISSIONS)
 
 configure_file(click/manifest.json.in "${CMAKE_CURRENT_BINARY_DIR}/manifest.json" @ONLY)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
