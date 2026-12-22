@@ -15,8 +15,9 @@ Mindustry runs on a bundled OpenJDK 17 JRE.
 Its desktop backend only requests desktop OpenGL and ships no ARM natives, 
 but Ubuntu Touch phones (Halium) only offer OpenGL ES. 
 So `patches/` builds a `patches.jar` from Arc's SDL3 backend (LWJGL) 
-with three classes swapped for OpenGL ES 2.0 versions 
-(`SdlApplication`, `SdlGraphics`, `SdlGL20`). 
+with five classes replaced for OpenGL ES 
+(`SdlApplication`, `SdlGraphics`, `SdlGL20`, `SdlGL30`, `SdlInput`) 
+plus a new `UtDefaults` class. ES 3.0 is preferred, with automatic fallback to ES 2.0. 
 The jar is placed in front of `Mindustry.jar` on the classpath (see `click/run.sh`).
 
 ```
@@ -49,20 +50,22 @@ Only arm64 and amd64 are supported, because LWJGL has no armhf natives.
 
 ## Configuration
 
-Environment variables read by `click/run.sh`:
+Environment variables recognized by the launcher and backend:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MINDUSTRY_XMX` | `1g` | Maximum Java heap |
 | `SDL_VIDEODRIVER` | `wayland,x11` | SDL video drivers to try, in order |
+| `MINDUSTRY_FORCE_WAYLAND` | `1` (set by `run.sh`) | Keeps Wayland in the SDL driver order instead of letting Arc force X11 |
 | `MINDUSTRY_FULLSCREEN` | `1` (`0` in `clickable desktop`) | Creates the window fullscreen |
+| `MINDUSTRY_GLES2` | unset | Forces OpenGL ES 2.0 instead of preferring ES 3.0 |
 
 `-testMobile` (touch UI) is passed to Mindustry; remove it in `run.sh` if you use a mouse.
 
 ## Known Limitations
 
 - Uses OpenGL ES 3.0 when available, otherwise 2.0. Set `MINDUSTRY_GLES2=1` to force 2.0.
-- Single-finger touch only (SDL's synthesized mouse events); no pinch zoom yet.
+- Multi-touch is supported (up to 10 simultaneous pointers).
 - The UI may start out small; raise the UI scale in Mindustry's settings.
 
 ## AI

@@ -2,8 +2,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Derived from Arc's backend-sdl3 (Apache-2.0). Changes for Ubuntu Touch:
  *  - GL functions come from LWJGL's GLES bindings (via SDL_GL_GetProcAddress) instead of the desktop GL ones.
- *  - no GL30: Core.gl30 stays null, so shaders are passed through as GLSL ES 1.00 (Arc's preprocessor would otherwise
- *    prepend "#version 130/150" for a 'desktop' application).
+ *  - uses SdlGL30 when ES 3.0 is available (unless MINDUSTRY_GLES2 is set), otherwise falls back to SdlGL20.
  *  - the GLVersion is parsed as GLES; getDensity() returns SDL's display scale.
  */
 package arc.backend.sdl;
@@ -70,8 +69,6 @@ public class SdlGraphics extends Graphics{
         if(!glVersion.atLeast(2, 0)){
             throw new ArcRuntimeException("OpenGL ES 2.0 or higher is required. Version: " + versionString);
         }
-
-        //GL30 is intentionally not used: Core.gl30 stays null, so Arc's shader preprocessor leaves the GLSL ES 1.00 source alone
 
         clear(app.config.initialBackgroundColor);
         SDLVideo.SDL_GL_SwapWindow(app.window);

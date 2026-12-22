@@ -49,7 +49,7 @@ add_custom_target(gradle ALL
 
 install(FILES "${GRADLE_JAR}" DESTINATION lib)
 
-# ---- OpenGL ES backend: patches.jar (Arc's SDL3 backend with GLES 2.0 classes) + LWJGL natives -------------------
+# ---- OpenGL ES backend: patches.jar (Arc's SDL3 backend with GLES 2.0/3.0 classes) + LWJGL natives --------------
 # Built by a second, small Gradle project in ./patches, after Mindustry.jar exists. See patches/build.gradle.
 if(CLICK_ARCH STREQUAL "arm64")
     set(NATIVES_ARCH arm64)

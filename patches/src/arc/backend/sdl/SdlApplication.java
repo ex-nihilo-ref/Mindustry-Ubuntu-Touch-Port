@@ -149,7 +149,7 @@ public class SdlApplication implements Application{
 
         check(SDLHints.SDL_SetHint(SDLHints.SDL_HINT_MOUSE_DPI_SCALE_CURSORS, "1"));
 
-        //OpenGL ES 2.0 (Ubuntu Touch devices only expose GLES through EGL). These must be set BEFORE the window is created,
+        //OpenGL ES 2.0 or 3.0 (Ubuntu Touch devices only expose GLES through EGL). These must be set BEFORE the window is created,
         //because the EGL config (and on Wayland the EGL surface) is chosen at window creation.
         check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_PROFILE_MASK, SDLVideo.SDL_GL_CONTEXT_PROFILE_ES));
         check(SDLVideo.SDL_GL_SetAttribute(SDLVideo.SDL_GL_CONTEXT_MAJOR_VERSION, 2));

@@ -1,6 +1,7 @@
-// Builds patches.jar: Arc's SDL3 backend (taken from the Arc submodule at build time) with the OpenGL ES 2.0
-// versions of SdlApplication, SdlGraphics and SdlGL20 from ./src swapped in. It is put in FRONT of Mindustry.jar
-// on the classpath, so neither Arc nor Mindustry has to be modified. LWJGL (core, sdl, opengles) is bundled in the jar.
+// Builds patches.jar: Arc's SDL3 backend (taken from the Arc submodule at build time) with the OpenGL ES 3.0/2.0
+// versions of SdlApplication, SdlGraphics, SdlGL20, SdlGL30 and SdlInput plus UtDefaults from ./src swapped in.
+// It is put in FRONT of Mindustry.jar on the classpath, so neither Arc nor Mindustry has to be modified.
+// LWJGL (core, sdl, opengles) is bundled in the jar.
 //
 // Properties (all passed by ../CMakeLists.txt):
 //   -PmindustryJar=<path>  Mindustry.jar built by `desktop:dist` (provides the arc-core classes to compile against)
@@ -47,7 +48,7 @@ def stagedSrc = layout.buildDirectory.dir("staged-src")
 def stageSources = tasks.register("stageSources", Sync){
     into stagedSrc
     from(arcSdl3Src){
-        exclude "**/SdlGL30.java" //desktop-GL only; not used by the GLES 2.0 backend
+        exclude "**/SdlGL30.java" //desktop-GL only; ./src provides a GLES version
         exclude{ details -> !details.isDirectory() && file("src/${details.relativePath}").exists() }
     }
     from("src")
