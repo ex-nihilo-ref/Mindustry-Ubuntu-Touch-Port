@@ -1,0 +1,84 @@
+name: Publish to OpenStore
+
+on:
+  workflow_run:
+    workflows: ["Build click package"]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: publish-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          sparse-checkout: CHANGELOG.md
+
+      - name: Find release tag
+        id: tag
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag=$(git tag --points-at "$HEAD_SHA" | grep '^v' | sort -V | tail -n 1 || true)
+          if [ -n "$tag" ]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "Publishing $tag"
+          else
+            echo "No release tag at $HEAD_SHA, nothing to publish"
+          fi
+
+      - name: Download click packages
+        if: steps.tag.outputs.tag != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: mindustry-click-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish to OpenStore
+        if: steps.tag.outputs.tag != ''
+        env:
+          OPENSTORE_API_KEY: ${{ secrets.OPENSTORE_API_KEY }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if [ -z "$OPENSTORE_API_KEY" ]; then
+            echo "::error::OPENSTORE_API_KEY secret is not configured"
+            exit 1
+          fi
+          version="${TAG#v}"
+          changelog=$(awk -v version="$version" '
+            $0 == "## " version { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md)
+          if [ -z "$changelog" ]; then
+            echo "::error::No changelog section for $version in CHANGELOG.md"
+            exit 1
+          fi
+          shopt -s nullglob
+          clicks=(dist/*.click)
+          if [ "${#clicks[@]}" -eq 0 ]; then
+            echo "::error::No click packages found"
+            exit 1
+          fi
+          for click in "${clicks[@]}"; do
+            echo "Uploading $click to OpenStore"
+            curl --fail-with-body --silent --show-error --max-time 300 \
+              -X POST "https://open-store.io/api/v3/manage/mindustry.ex-nihilo/revision?apikey=$OPENSTORE_API_KEY" \
+              -F "file=@$click" \
+              -F "channel=focal" \
+              --form-string "changelog=$changelog"
+            echo
+          done

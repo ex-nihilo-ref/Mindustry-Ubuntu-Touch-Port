@@ -48,6 +48,14 @@ This works, except audio output is unavailable in the container (unavoidable).
 Needs Clickable 8+ and network access during the build (Gradle downloads dependencies). 
 Only arm64 and amd64 are supported, because LWJGL has no armhf natives.
 
+## Releasing
+
+For a new port revision, raise `UT_REVISION` in `CMakeLists.txt`, add a matching `## <MINDUSTRY_BUILD>-ut<N>`
+section at the top of `CHANGELOG.md`, and push a tag named `v<MINDUSTRY_BUILD>-ut<N>` (for example `v160.8-ut1`).
+The build workflow attaches the click packages to a GitHub release, and the publish workflow uploads them to the
+OpenStore. OpenStore publishing needs a repository secret named `OPENSTORE_API_KEY` (find your API key on
+[open-store.io/manage](https://open-store.io/manage)).
+
 ## Configuration
 
 Environment variables recognized by the launcher and backend:
